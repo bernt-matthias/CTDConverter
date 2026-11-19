@@ -1637,10 +1637,15 @@ def create_output_node(parent, param, model, supported_file_formats, parameter_h
     else:
         data_node = add_child_node(parent, "collection")
         data_node.attrib["type"] = "list"
-        # the directory must be named as in the command line (sections joined
-        # by '.') -- the tool creates it there for a prefix parameter
+        # a prefix parameter makes the tool write into the directory the command
+        # line names, i.e. with the sections joined by '.' (not by '_', which is
+        # only used for the Galaxy parameter name)
+        if param.type is _OutPrefix:
+            directory = get_galaxy_parameter_path(param, fix_dedup_prefix=True)
+        else:
+            directory = get_galaxy_parameter_path(param, separator="_")
         discover_node = add_child_node(data_node, "discover_datasets",
-                                       OrderedDict([("directory", get_galaxy_parameter_path(param, fix_dedup_prefix=True)),
+                                       OrderedDict([("directory", directory),
                                                     ("recurse", "true")]))
 
     data_node.attrib["name"] = get_galaxy_parameter_path(param, separator="_")
@@ -1957,6 +1962,17 @@ def create_test_only(model, **kwargs):
 
             if param.required or given:
                 outcnt += 1
+        elif param.type is _OutPrefix:
+            # a prefix is passed on the upstream command line iff the model has a
+            # value for it (prepare_test_data fills the default from the test's
+            # arguments), so an optional prefix that the test does not pass must
+            # neither be asserted nor selected - otherwise the test declares an
+            # output which the filter of the wrapper hides
+            given = type(param.default) is _OutPrefix or (type(param.default) is list and len(param.default) > 0)
+            if given and not param.required:
+                optout.append("%s_FLAG" % param.name)
+            if param.required or given:
+                outcnt += 1
 
         # don't output empty values for bool, and data parameters
         if type(param.default) is _Null and not param.required:
@@ -2021,7 +2037,8 @@ def create_test_only(model, **kwargs):
         elif param.type is _OutPrefix:
             # #for outprefix elements / count need to be added manually
             name = get_galaxy_parameter_path(param, separator="_")
-            nd = add_child_node(test, "output_collection", OrderedDict([("name", name), ("count", "")]))
+            if param.required or type(param.default) is _OutPrefix:
+                nd = add_child_node(test, "output_collection", OrderedDict([("name", name), ("count", "")]))
         else:
             name = get_galaxy_parameter_name(param)
             if value is not None:
