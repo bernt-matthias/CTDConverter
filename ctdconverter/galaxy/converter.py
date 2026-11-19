@@ -1637,8 +1637,10 @@ def create_output_node(parent, param, model, supported_file_formats, parameter_h
     else:
         data_node = add_child_node(parent, "collection")
         data_node.attrib["type"] = "list"
+        # the directory must be named as in the command line (sections joined
+        # by '.') -- the tool creates it there for a prefix parameter
         discover_node = add_child_node(data_node, "discover_datasets",
-                                       OrderedDict([("directory", get_galaxy_parameter_path(param, separator="_")),
+                                       OrderedDict([("directory", get_galaxy_parameter_path(param, fix_dedup_prefix=True)),
                                                     ("recurse", "true")]))
 
     data_node.attrib["name"] = get_galaxy_parameter_path(param, separator="_")
