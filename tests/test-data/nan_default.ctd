@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<tool ctdVersion="1.7" version="3.6.0" name="nan_default" docurl="http://www.openms.de/unavailable.html" category="Test" >
+<description><![CDATA[Optional numeric parameters with a NaN default]]></description>
+<manual><![CDATA[Optional numeric parameters with a NaN default.]]></manual>
+<PARAMETERS version="1.6.2" xsi:noNamespaceSchemaLocation="https://raw.githubusercontent.com/OpenMS/OpenMS/develop/share/OpenMS/SCHEMAS/Param_1_6_2.xsd" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <NODE name="NanTest" description="NaN default test.">
+    <ITEM name="version" value="3.6.0" type="string" description="Version of the tool that generated this parameters file." required="false" advanced="true" />
+    <NODE name="1" description="Instance &apos;1&apos; section for &apos;NanTest&apos;">
+      <ITEM name="threshold" value="NaN" type="double" description="score threshold to keep a hit (use &apos;NAN&apos; to disable this filter)" required="false" advanced="false" />
+      <ITEM name="other_threshold" value="NaN" type="double" description="advanced score threshold to keep a hit" required="false" advanced="true" />
+      <ITEM name="normal" value="0.5" type="double" description="a numeric parameter with a finite default" required="false" advanced="false" />
+      <NODE name="score" description="Score filters">
+        <ITEM name="psm" value="NaN" type="double" description="score threshold to keep a peptide hit (use &apos;NAN&apos; to disable this filter)" required="false" advanced="false" />
+      </NODE>
+    </NODE>
+  </NODE>
+</PARAMETERS>
+</tool>

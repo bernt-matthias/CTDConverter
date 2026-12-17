@@ -59,6 +59,11 @@ class GalaxyCliTestCase(unittest.TestCase):
     def test_galaxy_cli_integer_ctd(self):
         self._compare_cli_output('integer')
 
+    def test_galaxy_cli_nan_default_ctd(self):
+        # optional numeric parameter with CTD default NaN (OpenMS: use 'NAN'
+        # to disable this filter) must become optional and carry no value
+        self._compare_cli_output('nan_default')
+
     def test_galaxy_cli_repeat_ctd(self):
         self._compare_cli_output('repeat_test')
 

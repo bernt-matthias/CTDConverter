@@ -2,6 +2,7 @@
 import copy
 import json
 import logging
+import math
 import os
 import os.path
 import random
@@ -1121,6 +1122,28 @@ def is_default(value, param):
     return param.default == value or (type(param.default) is list and value in param.default)
 
 
+def is_nan_default(param):
+    """True if the parameter's CTD default is NaN.
+
+    OpenMS registers optional numeric parameters whose filter is disabled by
+    default as required="false" with default NaN (e.g. IDFilter's
+    -score:psm/peptide/protein/proteingroup, IsobaricWorkflow's
+    -psm_score/-protein_score; the help says "use 'NAN' to disable this
+    filter").  The general rule below turns every numeric parameter with a
+    default into a required Galaxy parameter with that default prefilled.
+    That cannot work for NaN: gxformat2 turns YAML `.nan` into JSON null and
+    Galaxy rejects the value of a required float that is null, and Galaxy's
+    tool schema model (FloatParameterModel) rejects value="".
+
+    So a NaN default is treated like no default: the parameter becomes
+    optional and gets no value attribute.  The wrapper's fill_ctd.py restores
+    the CTD default for empty optional numeric values (the counterpart of
+    this rule, see WORKAROUND(OpenMS) there), so leaving the parameter unset
+    in a workflow or form keeps the CLI behaviour (NaN = disabled filter).
+    """
+    return isinstance(param.default, float) and math.isnan(param.default)
+
+
 def get_formats(param, model, o2g):
     """
     determine format attribute from the CTD restictions (i.e. the OpenMS extensions)
@@ -1236,7 +1259,9 @@ def create_param_attribute_list(param, model, supported_file_formats, parameter_
     # the implicit setting of parameters more transparent to the user
     # (in Galaxy the default would be prefilled in the form and at least
     # one option needs to be selected).
-    if not (param.default is None or type(param.default) is _Null) and param_node.attrib["type"] in ["integer", "float", "text", "boolean", "select"]:
+    if is_nan_default(param):
+        optional = True
+    elif not (param.default is None or type(param.default) is _Null) and param_node.attrib["type"] in ["integer", "float", "text", "boolean", "select"]:
         # logger.error("%s %s %s %s %s" % (param.name, param.default is None, type(param.default) is _Null, param_type, param.type))
         optional = False
     else:
@@ -1363,7 +1388,12 @@ def create_param_attribute_list(param, model, supported_file_formats, parameter_
                               dict([("name", get_galaxy_parameter_name(param))]))
 
     # check for default value
-    if not (param.default is None or type(param.default) is _Null):
+    if is_nan_default(param):
+        # no value attribute: the parameter is optional and Galaxy's float
+        # schema model does not accept value="" (nor a JSON NaN in workflow
+        # state); fill_ctd.py restores the CTD default NaN at run time
+        pass
+    elif not (param.default is None or type(param.default) is _Null):
         # defaults of selects are set via the selected attribute of the options (happens above)
         if param_type == "select":
             pass
