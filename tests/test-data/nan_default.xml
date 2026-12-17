@@ -1,0 +1,66 @@
+<!--This is a configuration file for the integration of a tools into Galaxy (https://galaxyproject.org/). This file was automatically generated using CTDConverter.-->
+<!--Proposed Tool Section: [Test]-->
+<tool id="nan_default" name="nan_default" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@">
+  <description>Optional numeric parameters with a NaN default</description>
+  <macros>
+    <token name="@EXECUTABLE@">nan_default</token>
+    <import>macros.xml</import>
+  </macros>
+  <expand macro="requirements"/>
+  <expand macro="stdio"/>
+  <command detect_errors="exit_code"><![CDATA[@QUOTE_FOO@
+@EXT_FOO@
+#import re
+
+## Preprocessing
+
+## Main program call
+
+set -o pipefail &&
+@EXECUTABLE@ -write_ctd ./ &&
+python3 '$__tool_directory__/fill_ctd.py' '@EXECUTABLE@.ctd' '$args_json' '$hardcoded_json' &&
+@EXECUTABLE@ -ini @EXECUTABLE@.ctd
+| tee '$stdout'
+
+## Postprocessing
+#if "ctd_out_FLAG" in $OPTIONAL_OUTPUTS
+  && mv '@EXECUTABLE@.ctd' '$ctd_out'
+#end if]]></command>
+  <configfiles>
+    <inputs name="args_json" data_style="paths"/>
+    <configfile name="hardcoded_json"><![CDATA[{}]]></configfile>
+  </configfiles>
+  <inputs>
+    <param argument="-threshold" type="float" optional="true" label="score threshold to keep a hit (use 'NAN' to disable this filter)" help=""/>
+    <param argument="-normal" type="float" value="0.5" label="a numeric parameter with a finite default" help=""/>
+    <section name="score" title="Score filters" help="" expanded="false">
+      <param name="psm" argument="-score:psm" type="float" optional="true" label="score threshold to keep a peptide hit (use 'NAN' to disable this filter)" help=""/>
+    </section>
+    <expand macro="adv_opts_macro">
+      <param argument="-other_threshold" type="float" optional="true" label="advanced score threshold to keep a hit" help=""/>
+    </expand>
+    <param name="OPTIONAL_OUTPUTS" type="select" optional="true" multiple="true" label="Optional outputs">
+      <option value="ctd_out_FLAG">Output used ctd (ini) configuration file</option>
+    </param>
+  </inputs>
+  <outputs>
+    <data name="stdout" format="txt" label="${tool.name} on ${on_string}: stdout">
+      <filter>OPTIONAL_OUTPUTS is None</filter>
+    </data>
+    <data name="ctd_out" format="xml" label="${tool.name} on ${on_string}: ctd">
+      <filter>OPTIONAL_OUTPUTS is not None and "ctd_out_FLAG" in OPTIONAL_OUTPUTS</filter>
+    </data>
+  </outputs>
+  <tests>
+    <test expect_num_outputs="1">
+      <param name="normal" value="0.5"/>
+      <section name="score"/>
+      <section name="adv_opts"/>
+    </test>
+  </tests>
+  <help><![CDATA[Optional numeric parameters with a NaN default.
+
+
+For more information, visit http://www.openms.de/unavailable.html]]></help>
+  <expand macro="references"/>
+</tool>
